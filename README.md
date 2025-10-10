@@ -1,121 +1,64 @@
-README.md — DevOps Assessment: Linux User Creation Bash Script
- Project Title:
-
-Linux User Creation Automation Script
-
- Description:
-
-This Bash script automates the creation and management of Linux users and groups based on an input text file.
-Each line of the file follows the format:
-
-username; group1,group2,...
-
-
-The script:
-
-Creates users and their personal primary groups.
-
-Adds users to any listed secondary groups.
-
-Sets up home directories with correct permissions.
-
-Generates secure random passwords.
-
-Logs all actions to /var/log/user_management.log.
-
-Stores generated passwords securely in /var/secure/user_passwords.csv.
-
- Features:
-
-Automatically creates missing groups.
-
-Ignores blank lines and comments in the input file.
-
-Handles existing users gracefully (updates group membership).
-
-Securely stores passwords with restricted access (mode 600).
-
-Detailed logs for every action performed.
-
- Input Format Example:
+Introduction:
+Managing users manually on a Linux system can become time-consuming when dealing with multiple developers. To address this, I created a Bash script (create_users.sh) that automates the process of creating users, assigning groups, and securely managing credentials.
+This article explains the logic behind the script step by step.
+— -
+=>Problem Statement
+The company hires new developers regularly.
+Each developer needs a personal group (same name as username).
+They may also belong to multiple additional groups.
+Passwords must be randomly generated and securely stored.
+All actions must be logged for auditing.
+— -
+=>Key Features of the Script
+1. Reads usernames and groups from a file
+Example input file:
 light; sudo,dev,www-data
 idimma; sudo
 mayowa; dev,www-data
-
-
-Explanation:
-
-light → username
-
-sudo,dev,www-data → secondary groups
-
-Each user automatically gets a personal group with the same name (e.g., light).
-
- Usage:
-
-Give execute permission to the script
-
-sudo chmod +x create_users.sh
-
-
-Prepare your input file
-Example file: users.txt
-
-light; sudo,dev,www-data
-idimma; sudo
-mayowa; dev,www-data
-
-
-Run the script (with sudo privileges)
-
-sudo ./create_users.sh users.txt
-
- Output Files:
-File Path	Description
-/var/log/user_management.log	Detailed log of every action (user/group creation, password setup, etc.)
-/var/secure/user_passwords.csv	Stores username and generated password (restricted access, mode 600)
- Security and Permissions:
-
-/var/secure directory has permission 700 → only root can access.
-
-/var/secure/user_passwords.csv has permission 600 → readable only by root.
-
-Passwords are generated using openssl rand -base64 12.
-
- Error Handling:
-
-Skips malformed or empty lines.
-
-Skips creation if the user or group already exists, but ensures correct configuration.
-
-Logs all warnings and errors in /var/log/user_management.log.
-
- Testing Checklist:
-Step	Command	Expected Result
-1	sudo ./create_users.sh users.txt	Script runs without errors
-2	getent passwd username	User entry visible
-3	getent group groupname	Groups created correctly
-4	sudo cat /var/log/user_management.log	Logs all operations
-5	sudo cat /var/secure/user_passwords.csv	Shows usernames and passwords
-6	ls -l /var/secure/user_passwords.csv	File permission = -rw-------
- Technical Article:
-
-A detailed explanation of the reasoning behind this implementation is available at:
- [Your Public Article Link Here (GitHub Gist or Blog)]
-
-Example:
-
-https://gist.github.com/yourusername/xxxxxxx
-
- Cleanup (Optional):
-
-To remove all users created by the script (for testing):
-
-sudo userdel -r light
-sudo userdel -r idimma
-sudo userdel -r mayowa
-
- Conclusion:
-
-This project demonstrates automation in Linux user management — combining shell scripting, security best practices, and system logging.
-It simplifies onboarding for new developers while maintaining a secure, auditable environment.
+2. Creates personal groups automatically
+Each user has a group matching their username (best practice in Linux).
+3. Handles multiple groups per user
+Users are added to all listed groups. Missing groups are created on the fly.
+4. Generates secure random passwords
+Uses openssl rand -base64 12 to generate strong 12-character passwords.
+5. Securely stores passwords
+Passwords are written to /var/secure/user_passwords.csv with chmod 600 to restrict access.
+6. Logs all actions
+Every event (user creation, group addition, errors) is recorded in /var/log/user_management.log.
+7. Error handling
+Skips existing users and logs warnings.
+Skips existing groups.
+Validates input file and root privileges.
+— -
+=>Script Walkthrough
+1. Setup
+Checks root privileges ($EUID).
+Ensures log and secure password file exist.
+2. Processing Input File
+Reads line by line.
+Splits username and groups using ;.
+Removes whitespace for clean parsing.
+3. User and Group Creation
+Creates personal group.
+Creates user with useradd -m -g.
+Adds user to extra groups (usermod -aG).
+4. Password Handling
+Generates random password.
+Assigns it with chpasswd.
+Stores it securely.
+5. Permissions
+Sets /home/username to 700 for security.
+— -
+*Why This Approach?
+Idempotency: Running the script multiple times won’t break the system.
+Security-first: Strong passwords + restricted file permissions.
+Auditing: Full logs for traceability.
+Scalability: Can handle any number of users and groups.
+— -
+*Example Run
+sudo bash create_users.sh employees.txt
+Logs: /var/log/user_management.log
+Passwords: /var/secure/user_passwords.csv
+— -
+#Conclusion
+This script automates the repetitive task of user creation in Linux, ensuring security, consistency, and efficiency. It’s a practical solution for SysOps and DevOps engineers managing teams at scale
